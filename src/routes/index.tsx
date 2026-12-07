@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { BookOpen, CalendarDays, NotebookPen, Stethoscope, UserRound, Droplets, Plus, Trash2 } from "lucide-react";
-import hero from "@/assets/hero-botanique.jpg";
+import hero from "@/assets/hero-botanique.svg";
 import { Button } from "@/components/ui/button";
 import { Empty, Panel, fieldClass, fmtDay } from "@/components/common";
 import { actions, safeWrite, todayStr, useAppData, useHydrated } from "@/lib/storage";
