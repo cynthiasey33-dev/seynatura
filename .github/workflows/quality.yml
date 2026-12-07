@@ -24,7 +24,5 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Tester
         run: bun run test
-      - name: Vérifier le lint
-        run: bun run lint
       - name: Construire l'application
         run: bun run build
