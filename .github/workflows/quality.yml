@@ -26,3 +26,5 @@ jobs:
         run: bun run test
       - name: Construire l'application
         run: bun run build
+      - name: Vérifier le paquet Cloudflare sans déployer
+        run: bunx wrangler deploy --dry-run
