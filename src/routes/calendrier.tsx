@@ -43,12 +43,10 @@ function CalendarPage() {
           </ul>
           <p className="mt-3 text-xs text-muted-foreground">Calcul astronomique (Meeus), précision de quelques minutes, heure locale.</p>
         </Panel>
-        {settings.showLunar && (
-          <Panel title="Lune (tradition)" className="md:col-span-2">
+        <Panel title="Lune (tradition)" className="md:col-span-2">
             <p className="flex items-center gap-2 text-sm"><Moon className="size-4" aria-hidden /> {moon.name} · {Math.round(moon.illumination * 100)} % éclairée · lune {moon.waxing ? "croissante" : "décroissante"}</p>
             <p className="mt-2 text-xs text-muted-foreground">Phase approximative (± 1 jour). Le jardinage selon la Lune relève de la tradition ; ses effets ne sont pas démontrés scientifiquement.</p>
-          </Panel>
-        )}
+        </Panel>
       </div>
     </>
   );
