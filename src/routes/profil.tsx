@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Field, PageHeader, Panel, fieldClass } from "@/components/common";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { actions, exportJson, parseBackup, safeWrite, todayStr, useAppData, useHydrated } from "@/lib/storage";
-import { signIn, signOut, signUp, useSupabaseUser } from "@/lib/supabase-auth";
+import { loadCloudBackup, saveCloudBackup, signIn, signOut, signUp, useSupabaseUser } from "@/lib/supabase-auth";
 
 export const Route = createFileRoute("/profil")({
   head: () => ({ meta: [{ title: "Profil — Seynatura" }, { name: "description", content: "Préférences, compte et sauvegarde de vos données." }] }),
@@ -23,7 +23,7 @@ function ProfilePage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
-  const [authBusy, setAuthBusy] = useState(false);
+  const [authBusy, setAuthBusy] = useState(false);\n  const [cloudBusy, setCloudBusy] = useState(false);
   const set = (p: Partial<typeof s>) => safeWrite(() => actions.updateSettings(p), (m) => toast.error(m));
 
   const submitAuth = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -68,8 +68,33 @@ function ProfilePage() {
           {authLoading ? <p className="text-sm text-muted-foreground">Vérification du compte…</p> : user ? (
             <div className="flex flex-col gap-3">
               <p className="text-sm">Connecté avec <strong>{user.email}</strong></p>
-              <p className="text-xs text-muted-foreground">La connexion est active. La synchronisation automatique des plantes et du journal sera activée dans une prochaine étape ; vos données restent pour le moment sur cet appareil.</p>
-              <div><Button variant="outline" onClick={async () => { try { await signOut(); setUser(null); toast.success("Déconnexion effectuée."); } catch (err) { toast.error(err instanceof Error ? err.message : "Déconnexion impossible."); } }}><LogOut /> Se déconnecter</Button></div>
+              <p className="text-xs text-muted-foreground">Compte connecté. Vous pouvez transférer manuellement votre carnet vers votre espace sécurisé en ligne. Aucun transfert ne se fait sans votre action.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={cloudBusy} onClick={async () => {
+                  setCloudBusy(true);
+                  try {
+                    const existing = await loadCloudBackup();
+                    if (existing && !window.confirm("Une sauvegarde existe déjà en ligne. La remplacer par les données de cet appareil ?")) return;
+                    await saveCloudBackup(data);
+                    toast.success("Sauvegarde envoyée dans votre espace en ligne.");
+                  } catch (err) { toast.error(err instanceof Error ? err.message : "Envoi impossible."); }
+                  finally { setCloudBusy(false); }
+                }}>{cloudBusy ? "Transfert…" : "Envoyer mes données en ligne"}</Button>
+                <Button variant="outline" disabled={cloudBusy} onClick={async () => {
+                  setCloudBusy(true);
+                  try {
+                    const backup = await loadCloudBackup();
+                    if (!backup) { toast.message("Aucune sauvegarde en ligne pour ce compte."); return; }
+                    const hasLocal = data.plants.length + data.journal.length + data.tasks.length > 0;
+                    if (hasLocal && !window.confirm("Remplacer les données de cet appareil par la sauvegarde en ligne ? Exportez vos données locales avant de continuer si nécessaire.")) return;
+                    const parsed = parseBackup(JSON.stringify(backup.payload));
+                    actions.replaceAll(parsed);
+                    toast.success("Sauvegarde en ligne restaurée.");
+                  } catch (err) { toast.error(err instanceof Error ? err.message : "Restauration impossible."); }
+                  finally { setCloudBusy(false); }
+                }}>Restaurer depuis le cloud</Button>
+                <Button variant="ghost" onClick={async () => { try { await signOut(); setUser(null); toast.success("Déconnexion effectuée."); } catch (err) { toast.error(err instanceof Error ? err.message : "Déconnexion impossible."); } }}><LogOut /> Se déconnecter</Button>
+              </div>
             </div>
           ) : (
             <form onSubmit={submitAuth} className="flex flex-col gap-3">
