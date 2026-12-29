@@ -19,6 +19,13 @@ function CalendarPage() {
   const markers = [...yearMarkers(y, settings.hemisphere), ...yearMarkers(y + 1, settings.hemisphere)].filter((m) => m.date >= now).slice(0, 4);
   const moon = moonPhase(now);
   const stc = nextSainteCatherine(now);
+  const moonAdvice = moon.name === "Nouvelle lune" || moon.name === "Premier croissant"
+    ? "Traditionnellement, cette période est associée aux travaux du sol, aux plantations et aux cultures dont on récolte les racines."
+    : moon.name === "Premier quartier" || moon.name === "Gibbeuse croissante"
+      ? "Dans les traditions du jardinage lunaire, on privilégie les cultures de feuilles et de tiges pendant la Lune croissante."
+      : moon.name === "Pleine lune"
+        ? "La pleine lune marque un repère de calendrier. Profitez-en pour observer le jardin et planifier les prochains travaux."
+        : "La Lune décroissante est traditionnellement associée à la taille, à l'entretien et aux cultures dont on récolte les parties aériennes.";
   return (
     <>
       <PageHeader title="Calendrier" subtitle={`Hémisphère ${settings.hemisphere} · modifiable dans le Profil`} />
@@ -43,9 +50,10 @@ function CalendarPage() {
           </ul>
           <p className="mt-3 text-xs text-muted-foreground">Calcul astronomique (Meeus), précision de quelques minutes, heure locale.</p>
         </Panel>
-        <Panel title="Lune (tradition)" className="md:col-span-2">
-            <p className="flex items-center gap-2 text-sm"><Moon className="size-4" aria-hidden /> {moon.name} · {Math.round(moon.illumination * 100)} % éclairée · lune {moon.waxing ? "croissante" : "décroissante"}</p>
-            <p className="mt-2 text-xs text-muted-foreground">Phase approximative (± 1 jour). Le jardinage selon la Lune relève de la tradition ; ses effets ne sont pas démontrés scientifiquement.</p>
+        <Panel title="Calendrier lunaire (tradition)" className="md:col-span-2">
+          <p className="flex items-center gap-2 text-sm"><Moon className="size-4" aria-hidden /> <strong>{moon.name}</strong> · {Math.round(moon.illumination * 100)} % éclairée · lune {moon.waxing ? "croissante" : "décroissante"}</p>
+          <p className="mt-2 text-sm">{moonAdvice}</p>
+          <p className="mt-2 text-xs text-muted-foreground">Phase approximative (± 1 jour). Les conseils lunaires relèvent de traditions de jardinage et ne sont pas démontrés scientifiquement. Adaptez toujours les travaux à la météo, au sol et aux besoins réels des plantes.</p>
         </Panel>
       </div>
     </>
