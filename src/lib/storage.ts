@@ -62,7 +62,7 @@ const settingsSchema = z.object({
   hemisphere: z.enum(["nord", "sud"]).default("nord"),
   region: z.string().default(""),
   gardenType: z.string().default(""),
-  showLunar: z.boolean().default(false),
+  showLunar: z.boolean().default(true),
 });
 export const appDataSchema = z.object({
   version: z.literal(1),
