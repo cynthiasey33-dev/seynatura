@@ -102,7 +102,7 @@ export async function saveCloudBackup(payload: unknown) {
 
 export async function signOut() {
   const session = readSession();
-  try { if (session) await request("logout", undefined, session.access_token); }
+  try { if (session) await request("logout", {}, session.access_token); }
   finally { saveSession(null); }
 }
 
