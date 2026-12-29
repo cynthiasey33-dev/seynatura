@@ -1,15 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { Download, Upload } from "lucide-react";
+import { Download, Upload, LogIn, LogOut, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Field, PageHeader, Panel, fieldClass } from "@/components/common";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { actions, exportJson, parseBackup, safeWrite, todayStr, useAppData, useHydrated } from "@/lib/storage";
+import { signIn, signOut, signUp, useSupabaseUser } from "@/lib/supabase-auth";
 
 export const Route = createFileRoute("/profil")({
-  head: () => ({ meta: [{ title: "Profil — Seynatura" }, { name: "description", content: "Préférences et sauvegarde de vos données." }] }),
+  head: () => ({ meta: [{ title: "Profil — Seynatura" }, { name: "description", content: "Préférences, compte et sauvegarde de vos données." }] }),
   component: ProfilePage,
 });
 
@@ -18,7 +19,36 @@ function ProfilePage() {
   const data = useAppData();
   const s = data.settings;
   const fileRef = useRef<HTMLInputElement>(null);
+  const { user, loading: authLoading, setUser } = useSupabaseUser();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [authBusy, setAuthBusy] = useState(false);
   const set = (p: Partial<typeof s>) => safeWrite(() => actions.updateSettings(p), (m) => toast.error(m));
+
+  const submitAuth = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (password.length < 8) { toast.error("Le mot de passe doit contenir au moins 8 caractères."); return; }
+    setAuthBusy(true);
+    try {
+      if (authMode === "login") {
+        const account = await signIn(email.trim(), password);
+        setUser(account);
+        toast.success("Connexion réussie.");
+      } else {
+        const result = await signUp(email.trim(), password);
+        if (result.user && !result.needsEmailConfirmation) {
+          setUser(result.user);
+          toast.success("Compte créé et connecté.");
+        } else {
+          toast.success("Compte créé. Consultez votre boîte mail pour confirmer l'adresse avant de vous connecter.");
+        }
+      }
+      setPassword("");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Connexion impossible.");
+    } finally { setAuthBusy(false); }
+  };
 
   const download = () => {
     const blob = new Blob([exportJson()], { type: "application/json" });
@@ -33,6 +63,28 @@ function ProfilePage() {
   return (
     <>
       <PageHeader title="Profil" subtitle="Préférences et données" />
+      <div className="mb-4">
+        <Panel title="Mon compte Seynatura">
+          {authLoading ? <p className="text-sm text-muted-foreground">Vérification du compte…</p> : user ? (
+            <div className="flex flex-col gap-3">
+              <p className="text-sm">Connecté avec <strong>{user.email}</strong></p>
+              <p className="text-xs text-muted-foreground">La connexion est active. La synchronisation automatique des plantes et du journal sera activée dans une prochaine étape ; vos données restent pour le moment sur cet appareil.</p>
+              <div><Button variant="outline" onClick={async () => { try { await signOut(); setUser(null); toast.success("Déconnexion effectuée."); } catch (err) { toast.error(err instanceof Error ? err.message : "Déconnexion impossible."); } }}><LogOut /> Se déconnecter</Button></div>
+            </div>
+          ) : (
+            <form onSubmit={submitAuth} className="flex flex-col gap-3">
+              <p className="text-sm text-muted-foreground">Créez votre compte ou connectez-vous pour préparer la sauvegarde de vos données en ligne.</p>
+              <div className="flex gap-2">
+                <Button type="button" size="sm" variant={authMode === "login" ? "default" : "outline"} onClick={() => setAuthMode("login")}><LogIn /> Connexion</Button>
+                <Button type="button" size="sm" variant={authMode === "signup" ? "default" : "outline"} onClick={() => setAuthMode("signup")}><UserPlus /> Créer un compte</Button>
+              </div>
+              <Field label="Adresse e-mail"><input className={fieldClass} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="vous@exemple.fr" /></Field>
+              <Field label="Mot de passe" hint="8 caractères minimum."><input className={fieldClass} type="password" autoComplete={authMode === "login" ? "current-password" : "new-password"} minLength={8} required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+              <div><Button type="submit" disabled={authBusy}>{authBusy ? "Veuillez patienter…" : authMode === "login" ? "Se connecter" : "Créer mon compte"}</Button></div>
+            </form>
+          )}
+        </Panel>
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <Panel title="Préférences">
           {hydrated && (
