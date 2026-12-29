@@ -59,6 +59,47 @@ export async function signUp(email: string, password: string) {
   return { user: result.user as SupabaseUser | undefined, needsEmailConfirmation: !result.access_token };
 }
 
+async function validSession() {
+  let session = readSession();
+  if (!session) throw new Error("Connectez-vous pour synchroniser vos données.");
+  if (session.expires_at && session.expires_at < Math.floor(Date.now() / 1000) + 60) {
+    const refreshed = await request("token?grant_type=refresh_token", { refresh_token: session.refresh_token });
+    session = { ...refreshed, expires_at: Math.floor(Date.now() / 1000) + (refreshed.expires_in || 3600) };
+    saveSession(session);
+  }
+  return session;
+}
+
+export async function loadCloudBackup() {
+  const session = await validSession();
+  const { url, key } = config();
+  const response = await fetch(`${url}/rest/v1/user_garden_snapshots?select=payload,updated_at&user_id=eq.${encodeURIComponent(session.user.id)}&limit=1`, {
+    headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || "Lecture de la sauvegarde en ligne impossible.");
+  return Array.isArray(result) && result.length ? result[0] as { payload: unknown; updated_at: string } : null;
+}
+
+export async function saveCloudBackup(payload: unknown) {
+  const session = await validSession();
+  const { url, key } = config();
+  const response = await fetch(`${url}/rest/v1/user_garden_snapshots?on_conflict=user_id`, {
+    method: "POST",
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${session.access_token}`,
+      "Content-Type": "application/json",
+      Prefer: "resolution=merge-duplicates,return=minimal",
+    },
+    body: JSON.stringify({ user_id: session.user.id, payload, schema_version: 1, updated_at: new Date().toISOString() }),
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.message || "Enregistrement de la sauvegarde en ligne impossible.");
+  }
+}
+
 export async function signOut() {
   const session = readSession();
   try { if (session) await request("logout", undefined, session.access_token); }
