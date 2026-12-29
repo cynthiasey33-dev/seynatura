@@ -9,7 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hemisphere: "nord",
   region: "",
   gardenType: "",
-  showLunar: false,
+  showLunar: true,
 };
 
 export const emptyData = (): AppData => ({
