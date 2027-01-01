@@ -9,7 +9,7 @@ import { PlantForm, blankPlant } from "@/components/PlantForm";
 import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { actions, safeWrite, todayStr, useAppData, useHydrated, type PlantInput } from "@/lib/storage";
 import { daysUntilWatering, wateringLabel } from "@/lib/care";
-import { CATEGORIES, categoryLabel, exposureLabel, type Plant } from "@/lib/types";
+import { CATEGORIES, EXPOSURES, categoryLabel, exposureLabel, type Plant } from "@/lib/types";
 import { LIBRARY } from "@/lib/library";
 import { pageHead } from "@/lib/seo";
 
@@ -27,6 +27,7 @@ function Plantes() {
   const navigate = useNavigate();
   const [editing, setEditing] = useState<{ plant?: Plant; initial?: PlantInput; key: number } | null>(null);
   const [cat, setCat] = useState("toutes");
+  const [exposure, setExposure] = useState("toutes");
   const [q, setQ] = useState("");
 
   useEffect(() => {
@@ -38,7 +39,7 @@ function Plantes() {
 
   const today = hydrated ? todayStr() : "";
   const list = data.plants.filter(
-    (p) => (cat === "toutes" || p.category === cat) && `${p.name} ${p.species} ${p.variety} ${p.location}`.toLowerCase().includes(q.toLowerCase()),
+    (p) => (cat === "toutes" || p.category === cat) && (exposure === "toutes" || p.exposure === exposure) && `${p.name} ${p.species} ${p.variety} ${p.location}`.toLowerCase().includes(q.toLowerCase()),
   );
 
   return (
@@ -48,11 +49,32 @@ function Plantes() {
         subtitle={`${data.plants.length} plante${data.plants.length > 1 ? "s" : ""}`}
         action={<Button onClick={() => setEditing({ key: Date.now() })}><Plus /> Ajouter</Button>}
       />
-      <div className="mb-5 grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
-        <input className={fieldClass} placeholder="Rechercher une plante" aria-label="Rechercher une plante" value={q} onChange={(e) => setQ(e.target.value)} />
+      <section className="mb-5 rounded-2xl border bg-card p-4" aria-labelledby="exposure-summary">
+        <h2 id="exposure-summary" className="mb-3 text-lg font-semibold text-primary">Répartition par exposition</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {EXPOSURES.map((item) => {
+            const count = data.plants.filter((p) => p.exposure === item.id).length;
+            return (
+              <button key={item.id} type="button" onClick={() => setExposure(exposure === item.id ? "toutes" : item.id)} aria-pressed={exposure === item.id} className={"rounded-xl border p-3 text-left transition-colors " + (exposure === item.id ? "border-primary bg-primary/10" : "hover:bg-muted")}>
+                <span className="block text-sm text-muted-foreground">{item.label}</span>
+                <span className="text-2xl font-semibold text-primary">{count}</span>
+                <span className="ml-1 text-xs text-muted-foreground">plante{count > 1 ? "s" : ""}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">Touchez une exposition pour afficher les plantes concernées. Vérifiez que chaque plante est installée dans une zone adaptée à ses besoins.</p>
+      </section>
+
+      <div className="mb-5 grid gap-2 sm:grid-cols-3">
+        <input className={fieldClass} placeholder="Rechercher une plante ou un emplacement" aria-label="Rechercher une plante ou un emplacement" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className={fieldClass} aria-label="Filtrer par catégorie" value={cat} onChange={(e) => setCat(e.target.value)}>
           <option value="toutes">Toutes les catégories</option>
           {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+        </select>
+        <select className={fieldClass} aria-label="Filtrer par exposition" value={exposure} onChange={(e) => setExposure(e.target.value)}>
+          <option value="toutes">Toutes les expositions</option>
+          {EXPOSURES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
       </div>
 
