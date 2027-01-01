@@ -20,20 +20,25 @@ function JournalPage() {
   const data = useAppData();
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("toutes");
+  const [query, setQuery] = useState("");
   const entries = [...data.journal]
-    .filter((e) => filter === "toutes" || e.plantId === filter)
+    .filter((e) => (filter === "toutes" || e.plantId === filter) && (e.title + " " + e.notes + " " + (data.plants.find((p) => p.id === e.plantId)?.name ?? "")).toLowerCase().includes(query.toLowerCase().trim()))
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
   const plantName = (id: string | null) => data.plants.find((p) => p.id === id)?.name;
   return (
     <>
       <PageHeader title="Journal" subtitle="Observations et interventions" action={<Button onClick={() => setOpen(true)}><Plus /> Observation</Button>} />
-      {data.plants.length > 0 && (
-        <select aria-label="Filtrer par plante" className={`${fieldClass} mb-4 max-w-xs`} value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="toutes">Toutes les plantes</option>
-          {data.plants.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
-      )}
-      {hydrated && entries.length === 0 && <Empty>Aucune observation pour l'instant.</Empty>}
+      <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
+        <input aria-label="Rechercher dans le journal" className={fieldClass} placeholder="Rechercher une observation, une plante…" value={query} onChange={(e) => setQuery(e.target.value)} />
+        {data.plants.length > 0 && (
+          <select aria-label="Filtrer par plante" className={fieldClass} value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="toutes">Toutes les plantes</option>
+            {data.plants.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+        )}
+      </div>
+      <p className="mb-3 text-sm text-muted-foreground">{entries.length} observation{entries.length > 1 ? "s" : ""} affichée{entries.length > 1 ? "s" : ""} sur {data.journal.length}</p>
+      {hydrated && entries.length === 0 && <Empty>{data.journal.length === 0 ? "Aucune observation pour l'instant." : "Aucune observation ne correspond à la recherche."}</Empty>}
       <ol className="space-y-4">
         {entries.map((e) => (
           <li key={e.id} className="grid gap-4 rounded-2xl border bg-card p-4 shadow-soft sm:grid-cols-[8rem_minmax(0,1fr)]">
