@@ -16,7 +16,8 @@ function DiagnosticPage() {
   const [sel, setSel] = useState<SymptomId[]>([]);
   const [ctx, setCtx] = useState<Context>({ soil: "inconnu", recentChange: false, drainage: "inconnu" });
   const [result, setResult] = useState<Hypothesis[] | null>(null);
-  const toggle = (id: SymptomId) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const toggle = (id: SymptomId) => { setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id])); setResult(null); };
+  const reset = () => { setSel([]); setCtx({ soil: "inconnu", recentChange: false, drainage: "inconnu" }); setResult(null); };
   return (
     <>
       <PageHeader title="Diagnostic" subtitle="Des pistes, pas un verdict" />
@@ -37,17 +38,17 @@ function DiagnosticPage() {
         <Panel title="2. Contexte">
           <div className="flex flex-col gap-4">
             <Field label="État du substrat">
-              <select className={fieldClass} value={ctx.soil} onChange={(e) => setCtx({ ...ctx, soil: e.target.value as Context["soil"] })}>
+              <select className={fieldClass} value={ctx.soil} onChange={(e) => { setCtx({ ...ctx, soil: e.target.value as Context["soil"] }); setResult(null); }}>
                 <option value="inconnu">Je ne sais pas</option><option value="sec">Sec</option><option value="humide">Humide</option><option value="detrempe">Détrempé</option>
               </select>
             </Field>
             <Field label="Bon drainage (pot percé, sol qui s'égoutte) ?">
-              <select className={fieldClass} value={ctx.drainage} onChange={(e) => setCtx({ ...ctx, drainage: e.target.value as Context["drainage"] })}>
+              <select className={fieldClass} value={ctx.drainage} onChange={(e) => { setCtx({ ...ctx, drainage: e.target.value as Context["drainage"] }); setResult(null); }}>
                 <option value="inconnu">Je ne sais pas</option><option value="oui">Oui</option><option value="non">Non</option>
               </select>
             </Field>
-            <label className="flex items-center gap-2 text-sm"><Checkbox checked={ctx.recentChange} onCheckedChange={(v) => setCtx({ ...ctx, recentChange: v === true })} /> Changement récent (déplacement, rempotage…)</label>
-            <Button disabled={sel.length === 0} onClick={() => setResult(diagnose(sel, ctx))}>Voir les pistes</Button>
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={ctx.recentChange} onCheckedChange={(v) => { setCtx({ ...ctx, recentChange: v === true }); setResult(null); }} /> Changement récent (déplacement, rempotage…)</label>
+            <div className="flex flex-wrap gap-2"><Button disabled={sel.length === 0} onClick={() => setResult(diagnose(sel, ctx))}>Voir les pistes</Button><Button type="button" variant="outline" onClick={reset}>Réinitialiser</Button></div>
           </div>
         </Panel>
       </div>
