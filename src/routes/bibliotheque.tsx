@@ -28,14 +28,22 @@ function Bibliotheque() {
         <p>Contenu de démonstration : ces fiches ne présentent que des noms. Les conseils d'entretien seront ajoutés uniquement après vérification sur des sources fiables.</p>
       </div>
       <input className={`${fieldClass} mb-3`} placeholder="Rechercher (nom commun, nom latin)" aria-label="Rechercher dans la bibliothèque" value={q} onChange={(e) => setQ(e.target.value)} />
-      <div role="group" aria-label="Filtrer par catégorie" className="mb-5 flex flex-wrap gap-2">
+      <div role="group" aria-label="Filtrer par catégorie" className="mb-3 flex flex-wrap gap-2">
         {[{ id: "toutes" as const, label: "Toutes" }, ...FILTERS].map((c) => (
           <Button key={c.id} size="sm" variant={cat === c.id ? "default" : "outline"} aria-pressed={cat === c.id} onClick={() => setCat(c.id as LibraryCategory | "toutes")}>
             {c.label}
           </Button>
         ))}
       </div>
-      {results.length === 0 && <Empty>Aucune fiche ne correspond à votre recherche.</Empty>}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground" aria-live="polite">
+        <p>{results.length} fiche{results.length > 1 ? "s" : ""} affichée{results.length > 1 ? "s" : ""} sur {LIBRARY.length}</p>
+        {(q || cat !== "toutes") && (
+          <Button size="sm" variant="ghost" onClick={() => { setQ(""); setCat("toutes"); }}>
+            Effacer les filtres
+          </Button>
+        )}
+      </div>
+      {results.length === 0 && <Empty>Aucune fiche ne correspond à votre recherche. Essayez un autre nom ou effacez les filtres.</Empty>}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {results.map((s) => (
           <li key={s.id} className="flex flex-col gap-2 rounded-2xl border bg-card p-5 shadow-soft">
